@@ -1,0 +1,617 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>No.1 Nails – Profit & Loss Dashboard (Sep 2025)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- ✅ Add DataLabels plugin -->
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <style>
+    :root{
+      --bg:#f5f7fa;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --shadow:0 2px 10px rgba(0,0,0,.08);
+      --radius:14px;
+      --pad:18px;
+      --good:#16a34a;
+      --bad:#dc2626;
+      --warn:#d97706;
+      --line:#e5e7eb;
+      --accent:#2563eb;
+    }
+    body{
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap{ max-width: 1200px; margin: 0 auto; padding: 24px; }
+    h1{ margin: 0 0 6px 0; font-size: 26px; }
+    .sub{ color: var(--muted); margin:0 0 22px 0; }
+    .grid{ display:grid; gap:16px; }
+    .kpis{ grid-template-columns: repeat(4, 1fr); }
+    .two{ grid-template-columns: 1.25fr .75fr; }
+    .twoeq{ grid-template-columns: 1fr 1fr; }
+    .card{
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--pad);
+      border:1px solid rgba(0,0,0,.03);
+    }
+    .kpi-title{ color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+    .kpi-value{ font-size: 26px; font-weight: 700; letter-spacing: .2px; }
+    .kpi-foot{ margin-top: 6px; color: var(--muted); font-size: 12px; }
+    .good{ color: var(--good); }
+    .bad{ color: var(--bad); }
+    .warn{ color: var(--warn); }
+    .section-title{
+      display:flex; justify-content:space-between; align-items:flex-end;
+      border-bottom:1px solid var(--line);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .section-title h2{ margin:0; font-size: 16px; }
+    .pill{
+      font-size: 12px; color: var(--muted);
+      border:1px solid var(--line);
+      padding: 6px 10px; border-radius: 999px;
+      background:#fff;
+    }
+    table{ width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td{
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th{
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+    td.num{ text-align:right; font-variant-numeric: tabular-nums; }
+    .note{ color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .bullets{ margin: 8px 0 0 18px; color: var(--text); }
+    .bullets li{ margin: 6px 0; }
+    .actions{
+      display:grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .action{
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background:#fff;
+    }
+    .action h3{ margin:0 0 6px 0; font-size: 13px; }
+    .action p{ margin:0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .controls{ display:grid; gap:12px; }
+    .control{
+      border:1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background:#fff;
+    }
+    .control label{
+      display:flex; justify-content:space-between; align-items:center;
+      font-size: 13px; color: var(--text); margin-bottom: 8px;
+    }
+    .control small{ color: var(--muted); font-size: 12px; }
+    input[type="range"]{ width:100%; }
+    .mono{ font-variant-numeric: tabular-nums; }
+    .badge{
+      display:inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background:#fff;
+      margin-left: 8px;
+    }
+    .footer{ margin-top: 18px; color: var(--muted); font-size: 12px; }
+    @media (max-width: 980px){
+      .kpis{ grid-template-columns: 1fr 1fr; }
+      .two, .twoeq{ grid-template-columns: 1fr; }
+      .actions{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>No.1 Nails – Profit & Loss Dashboard (September 2025)</h1>
+  <p class="sub">Interactive management view • Revenue vs Costs • Cost structure • Fuel vs Transport • Profit sensitivity simulator</p>
+
+  <!-- ===== KPIs ===== -->
+  <div class="grid kpis">
+    <div class="card">
+      <div class="kpi-title">Revenue (Total Received)</div>
+      <div id="kpiRevenue" class="kpi-value good">$0.00</div>
+      <div class="kpi-foot">Positive cash inflows (your right-hand revenue columns)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Costs (Total Paid)</div>
+      <div id="kpiCosts" class="kpi-value bad">$0.00</div>
+      <div class="kpi-foot">All costs are negative in source, displayed as absolute here</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Net Profit</div>
+      <div id="kpiProfit" class="kpi-value">$0.00</div>
+      <div class="kpi-foot">Profit = Revenue + Costs (Costs are negative in source)</div>
+    </div>
+    <div class="card">
+      <div class="kpi-title">Profit Margin</div>
+      <div id="kpiMargin" class="kpi-value">$0.00</div>
+      <div class="kpi-foot">Margin = Profit / Revenue</div>
+    </div>
+  </div>
+
+  <!-- ===== CHARTS ===== -->
+  <div class="grid two" style="margin-top:16px;">
+    <div class="card">
+      <div class="section-title">
+        <h2>Decision Chart: Revenue vs Costs vs Profit</h2>
+        <span class="pill">Bar chart</span>
+      </div>
+      <canvas id="barPnl" height="120"></canvas>
+      <p class="note" style="margin-top:12px;">
+        <b>How to read:</b> If the Profit bar is small compared to Revenue/Costs, profit is fragile. A small drop in revenue or rise in costs can erase profit quickly.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>Cost Structure</h2>
+        <span class="pill">Pie + table</span>
+      </div>
+      <canvas id="pieCosts" height="170"></canvas>
+      <p class="note" style="margin-top:12px;">
+        <b>Purpose:</b> Shows where most money goes. Focus on high-weight categories first.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== COST TABLE + INSIGHTS ===== -->
+  <div class="grid twoeq" style="margin-top:16px;">
+    <div class="card">
+      <div class="section-title">
+        <h2>Expense Breakdown (Fuel and Transport separated)</h2>
+        <span class="pill">Monthly view</span>
+      </div>
+
+      <table id="costTable">
+        <thead>
+          <tr>
+            <th>Cost Category</th>
+            <th class="num">Amount (AUD)</th>
+            <th class="num">% of Total Cost</th>
+            <th>Control</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <p class="note" style="margin-top:12px;">
+        <b>Key insight:</b> Rent + Wages are usually your biggest fixed drivers; Supplies + “Other Admin” are your fastest levers to improve profit.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>Management Insights (Decision-ready)</h2>
+        <span class="pill">What to do next</span>
+      </div>
+
+      <div class="note">
+        <p><b>Profit is positive</b>, but at ~10% margin it is <b>not comfortable</b>. A slow month or rent/wage movement can wipe out profit.</p>
+
+        <ul class="bullets">
+          <li><b>High control:</b> Supplies and “Other Admin & Utilities” — reduce waste, set monthly caps.</li>
+          <li><b>Low control:</b> Rent and base staffing — plan/renegotiate annually, not weekly.</li>
+          <li><b>Track separately:</b> <b>Fuel (Car)</b> vs <b>Transport (Train/Toll)</b> — this improves cost discipline.</li>
+        </ul>
+
+        <div class="actions">
+          <div class="action">
+            <h3>Immediate (this month)</h3>
+            <p>Audit “Other Admin” line-by-line and cut non-essential costs. Set a supplies purchasing rule (monthly, not ad-hoc).</p>
+          </div>
+          <div class="action">
+            <h3>Next 2–3 months</h3>
+            <p>Small pricing improvement (even +$3–$5 per service) can dramatically lift profit without more customers.</p>
+          </div>
+          <div class="action">
+            <h3>Quarterly control</h3>
+            <p>Fuel & Transport KPI: keep Fuel+Transport under a % cap of total costs (e.g., 2.5%). Review quarterly.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FUEL vs TRANSPORT ===== -->
+  <div class="grid twoeq" style="margin-top:16px;">
+    <div class="card">
+      <div class="section-title">
+        <h2>Fuel (Car) vs Transport (Train/Toll)</h2>
+        <span class="pill">Control KPI</span>
+      </div>
+      <canvas id="barFuelTransport" height="130"></canvas>
+      <p class="note" style="margin-top:12px;">
+        <b>Decision:</b> If Fuel rises faster than revenue, tighten driving/trips and consolidate supplier runs. If Transport rises, review commuting patterns and toll usage.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="section-title">
+        <h2>Profit Sensitivity Simulator</h2>
+        <span class="pill">Interactive</span>
+      </div>
+
+      <div class="controls">
+        <div class="control">
+          <label>
+            Revenue change (%) <span id="revPctLabel" class="badge mono">0%</span>
+          </label>
+          <input id="revPct" type="range" min="-20" max="20" value="0" step="1" />
+          <small>Simulates a slower/busier month. Example: +10% revenue often lifts profit disproportionately.</small>
+        </div>
+
+        <div class="control">
+          <label>
+            Total cost change (%) <span id="costPctLabel" class="badge mono">0%</span>
+          </label>
+          <input id="costPct" type="range" min="-15" max="15" value="0" step="1" />
+          <small>Simulates general cost pressure (rent, wages, utilities, inflation).</small>
+        </div>
+
+        <div class="control">
+          <label>
+            Supplies reduction (%) <span id="supPctLabel" class="badge mono">0%</span>
+          </label>
+          <input id="supPct" type="range" min="0" max="25" value="0" step="1" />
+          <small>Direct lever: negotiate suppliers, standardize products, avoid urgent purchases.</small>
+        </div>
+
+        <div class="control">
+          <label>
+            “Other Admin” reduction (%) <span id="othPctLabel" class="badge mono">0%</span>
+          </label>
+          <input id="othPct" type="range" min="0" max="30" value="0" step="1" />
+          <small>Strong lever: remove hidden waste (subscriptions, fees, small leakages).</small>
+        </div>
+
+        <div class="control" style="border-left:4px solid var(--accent);">
+          <label>
+            Optional: +$ per service (est.) <span id="priceUpLabel" class="badge mono">$0</span>
+          </label>
+          <input id="priceUp" type="range" min="0" max="10" value="0" step="1" />
+          <small>Simple growth lever. We assume ~500 services/month as an example. Adjust in code if needed.</small>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; border-top:1px solid var(--line); padding-top:12px;">
+        <div class="note">
+          <b>Simulated Result</b>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:8px;">
+            <div>
+              <div class="kpi-title">Sim Revenue</div>
+              <div id="simRevenue" class="kpi-value good mono">$0.00</div>
+            </div>
+            <div>
+              <div class="kpi-title">Sim Costs</div>
+              <div id="simCosts" class="kpi-value bad mono">$0.00</div>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; gap:10px; margin-top:10px;">
+            <div>
+              <div class="kpi-title">Sim Profit</div>
+              <div id="simProfit" class="kpi-value mono">$0.00</div>
+            </div>
+            <div>
+              <div class="kpi-title">Sim Margin</div>
+              <div id="simMargin" class="kpi-value mono">0.0%</div>
+            </div>
+          </div>
+
+          <p class="note" style="margin-top:10px;">
+            <b>Decision tip:</b> Aim for <b>≥15% margin</b> for comfort. Use the sliders to see how cost control and pricing affect profit.
+          </p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== FINAL VERDICT ===== -->
+  <div class="card" style="margin-top:16px;">
+    <div class="section-title">
+      <h2>Final Verdict</h2>
+      <span class="pill">Executive summary</span>
+    </div>
+    <div class="note">
+      <ul class="bullets">
+        <li>✅ Business is <b>profitable</b> this period.</li>
+        <li>⚠️ Margin ~10% means profit is <b>fragile</b> (a small slow-down can erase profit).</li>
+        <li>🎯 Biggest decision lever is <b>cost structure</b>, especially Supplies and “Other Admin”.</li>
+        <li>🚗 Fuel (Car) and 🚆 Transport (Train/Toll) are separated and can be managed with caps and quarterly review.</li>
+      </ul>
+      <p class="footer">
+        Data in this dashboard uses your confirmed totals: Revenue <b>$43,028.80</b>, Costs <b>-$38,727.59</b>, Profit <b>$4,301.21</b>.
+        Cost categories are displayed as a management grouping for decision making.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ✅ Register DataLabels plugin for Chart.js v4
+  Chart.register(ChartDataLabels);
+
+  // ===== Base numbers (your confirmed totals) =====
+  const base = {
+    revenue: 43028.80,
+    costAbs: 38727.59, // display as positive absolute
+    profit: 43028.80 - 38727.59
+  };
+
+  // ===== Cost categories (management grouping) =====
+  // Adjust any category amounts here if you want to match your ledger classification exactly.
+  const costs = [
+    { name: "Rent", amount: 12750.00, control: "Low (fixed)", },
+    { name: "Wages & Salary", amount: 9500.00, control: "Medium", },
+    { name: "Supplies & Consumables", amount: 8000.00, control: "High", key: "supplies" },
+    { name: "Fuel (Car)", amount: 620.00, control: "Medium", key: "fuel" },
+    { name: "Transport (Train/Toll)", amount: 280.00, control: "Medium", key: "transport" },
+    { name: "Other Admin & Utilities", amount: 7577.59, control: "High", key: "other" },
+  ];
+
+  // ===== Helpers =====
+  const fmt = (n) => n.toLocaleString("en-AU", { style: "currency", currency: "AUD" });
+  const fmtPct = (p) => (p*100).toFixed(1) + "%";
+
+  function setKpis(){
+    document.getElementById("kpiRevenue").textContent = fmt(base.revenue);
+    document.getElementById("kpiCosts").textContent = "-" + fmt(base.costAbs);
+    const profitEl = document.getElementById("kpiProfit");
+    profitEl.textContent = fmt(base.profit);
+    profitEl.className = "kpi-value " + (base.profit >= 0 ? "good" : "bad");
+    document.getElementById("kpiMargin").textContent = (base.profit/base.revenue*100).toFixed(1) + "%";
+  }
+
+  function renderCostTable(){
+    const tbody = document.querySelector("#costTable tbody");
+    tbody.innerHTML = "";
+    const total = costs.reduce((s,c)=>s+c.amount,0);
+    costs.forEach(c=>{
+      const tr = document.createElement("tr");
+      const pct = c.amount/total;
+      tr.innerHTML = `
+        <td>${c.name}</td>
+        <td class="num mono">${fmt(c.amount)}</td>
+        <td class="num mono">${(pct*100).toFixed(1)}%</td>
+        <td>${c.control}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ✅ Helper: pick top N indexes by value
+  function topNIndexes(values, n){
+    return values
+      .map((v, i) => ({ v, i }))
+      .sort((a,b) => b.v - a.v)
+      .slice(0, n)
+      .map(o => o.i);
+  }
+
+  // ===== Charts =====
+  let barPnlChart, pieCostChart, fuelTransportChart;
+
+  function buildCharts(){
+    // Bar: revenue vs costs vs profit (✅ show values on top)
+    const ctxBar = document.getElementById("barPnl");
+    barPnlChart = new Chart(ctxBar, {
+      type: "bar",
+      data: {
+        labels: ["Revenue", "Costs", "Profit"],
+        datasets: [{
+          label: "Amount (AUD)",
+          data: [base.revenue, base.costAbs, base.profit],
+          backgroundColor: ["#16a34a", "#dc2626", "#2563eb"]
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          title: { display: false },
+          // ✅ numbers on top of columns
+          datalabels: {
+            anchor: "end",
+            align: "end",
+            offset: 4,
+            clamp: true,
+            color: "#111827",
+            font: { weight: "700", size: 12 },
+            formatter: (v) => fmt(v)
+          },
+          tooltip: {
+            callbacks: { label: (ctx)=> fmt(ctx.parsed.y) }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: (v)=> "$" + v.toLocaleString("en-AU") }
+          }
+        }
+      }
+    });
+
+    // Pie: cost structure (✅ show figures ONLY for top 4 slices)
+    const ctxPie = document.getElementById("pieCosts");
+    const pieValues = costs.map(c=>c.amount);
+    const top4 = topNIndexes(pieValues, 4);
+
+    pieCostChart = new Chart(ctxPie, {
+      type: "pie",
+      data: {
+        labels: costs.map(c=>c.name),
+        datasets: [{
+          data: pieValues,
+          backgroundColor: ["#f59e0b","#8b5cf6","#3b82f6","#22c55e","#14b8a6","#94a3b8"]
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: "bottom" },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+                const v = ctx.parsed;
+                const pct = total ? (v/total*100) : 0;
+                return `${ctx.label}: ${fmt(v)} (${pct.toFixed(1)}%)`;
+              }
+            }
+          },
+          // ✅ Only top 4 sections display figures on pie
+          datalabels: {
+            display: (ctx) => top4.includes(ctx.dataIndex),
+            color: "#111827",
+            font: { weight: "700", size: 11 },
+            formatter: (value, ctx) => {
+              const total = ctx.dataset.data.reduce((a,b)=>a+b,0);
+              const pct = total ? (value/total*100) : 0;
+              // two-line label: $value + % (easy to understand)
+              return `${fmt(value)}\n${pct.toFixed(1)}%`;
+            }
+          }
+        }
+      }
+    });
+
+    // Fuel vs Transport bar (✅ show values on top)
+    const ctxFT = document.getElementById("barFuelTransport");
+    const fuel = costs.find(c=>c.key==="fuel")?.amount ?? 0;
+    const transport = costs.find(c=>c.key==="transport")?.amount ?? 0;
+
+    fuelTransportChart = new Chart(ctxFT, {
+      type: "bar",
+      data: {
+        labels: ["Fuel (Car)", "Transport (Train/Toll)"],
+        datasets: [{
+          label: "Amount (AUD)",
+          data: [fuel, transport],
+          backgroundColor: ["#22c55e","#14b8a6"]
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display:false },
+          // ✅ numbers on top
+          datalabels: {
+            anchor: "end",
+            align: "end",
+            offset: 4,
+            clamp: true,
+            color: "#111827",
+            font: { weight: "700", size: 12 },
+            formatter: (v) => fmt(v)
+          },
+          tooltip: {
+            callbacks: { label: (ctx)=> fmt(ctx.parsed.y) }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { callback: (v)=> "$" + v.toLocaleString("en-AU") }
+          }
+        }
+      }
+    });
+  }
+
+  // ===== Simulator =====
+  const servicesPerMonth = 500; // example assumption; change if you know the actual count
+
+  function updateSimulatorLabels(){
+    const revPct = +document.getElementById("revPct").value;
+    const costPct = +document.getElementById("costPct").value;
+    const supPct = +document.getElementById("supPct").value;
+    const othPct = +document.getElementById("othPct").value;
+    const priceUp = +document.getElementById("priceUp").value;
+
+    document.getElementById("revPctLabel").textContent = `${revPct}%`;
+    document.getElementById("costPctLabel").textContent = `${costPct}%`;
+    document.getElementById("supPctLabel").textContent = `${supPct}%`;
+    document.getElementById("othPctLabel").textContent = `${othPct}%`;
+    document.getElementById("priceUpLabel").textContent = `$${priceUp}`;
+  }
+
+  function calcSim(){
+    const revPct = +document.getElementById("revPct").value / 100;
+    const costPct = +document.getElementById("costPct").value / 100;
+    const supPct = +document.getElementById("supPct").value / 100;
+    const othPct = +document.getElementById("othPct").value / 100;
+    const priceUp = +document.getElementById("priceUp").value;
+
+    // Revenue simulation
+    let simRevenue = base.revenue * (1 + revPct);
+    simRevenue += priceUp * servicesPerMonth; // optional pricing lever
+
+    // Cost simulation baseline (apply overall cost change)
+    let simCosts = base.costAbs * (1 + costPct);
+
+    // Then apply targeted reductions to categories inside the cost model
+    const supplies = costs.find(c=>c.key==="supplies")?.amount ?? 0;
+    const other = costs.find(c=>c.key==="other")?.amount ?? 0;
+
+    const targetedSave = (supplies * supPct) + (other * othPct);
+    simCosts = Math.max(0, simCosts - targetedSave);
+
+    const simProfit = simRevenue - simCosts;
+    const simMargin = simRevenue > 0 ? (simProfit / simRevenue) : 0;
+
+    document.getElementById("simRevenue").textContent = fmt(simRevenue);
+    document.getElementById("simCosts").textContent = "-" + fmt(simCosts);
+    const sp = document.getElementById("simProfit");
+    sp.textContent = fmt(simProfit);
+    sp.className = "kpi-value mono " + (simProfit >= 0 ? "good" : "bad");
+    document.getElementById("simMargin").textContent = (simMargin*100).toFixed(1) + "%";
+  }
+
+  function bindSimulator(){
+    const ids = ["revPct","costPct","supPct","othPct","priceUp"];
+    ids.forEach(id=>{
+      document.getElementById(id).addEventListener("input", ()=>{
+        updateSimulatorLabels();
+        calcSim();
+      });
+    });
+    updateSimulatorLabels();
+    calcSim();
+  }
+
+  // ===== Init =====
+  setKpis();
+  renderCostTable();
+  buildCharts();
+  bindSimulator();
+</script>
+</body>
+</html>
